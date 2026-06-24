@@ -1,0 +1,21 @@
+{
+  "_comment": "Cấu hình mặc định EyeTrax service. Không commit file .local.json vào git.",
+
+  "service": {
+    "host": "127.0.0.1",
+    "port": 8765,
+    "log_level": "info"
+  },
+
+  "gaze": {
+    "camera_index": 0,
+    "filter": "kalman_ema",
+    "ema_alpha": 0.5,
+    "calibration_method": "9p"
+  },
+
+  "profile": {
+    "default": "main",
+    "models_dir": "models"
+  }
+}

@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>EyeTrax — Gaze Demo</title>
+  <link rel="stylesheet" href="../content/gaze_overlay.css" />
+  <style>
+    /* ---- Reset & Base ---- */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red:    #ef4444;
+      --green:  #22c55e;
+      --blue:   #3b82f6;
+      --yellow: #eab308;
+      --purple: #a855f7;
+      --orange: #f97316;
+      --teal:   #14b8a6;
+      --pink:   #ec4899;
+      --slate:  #64748b;
+      --bg:     #0f172a;
+      --card:   #1e293b;
+      --text:   #e2e8f0;
+      --sub:    #94a3b8;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ---- Header ---- */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 32px;
+      border-bottom: 1px solid #1e293b;
+      flex-shrink: 0;
+    }
+    .header-left  { display: flex; align-items: center; gap: 12px; }
+    .header-logo  { font-size: 28px; }
+    .header-title { font-size: 22px; font-weight: 700; color: #f1f5f9; }
+    .header-sub   { font-size: 13px; color: var(--sub); }
+
+    .status-pill {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 14px; border-radius: 999px;
+      font-size: 13px; font-weight: 600;
+    }
+    .status-pill.connected    { background: #052e16; color: var(--green); }
+    .status-pill.disconnected { background: #1e293b; color: var(--slate); }
+    .status-pill.error        { background: #450a0a; color: var(--red); }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .status-pill.connected .status-dot    { background: var(--green); animation: pulse 1.8s infinite; box-shadow: 0 0 5px var(--green); }
+    .status-pill.disconnected .status-dot { background: var(--slate); }
+    .status-pill.error .status-dot        { background: var(--red); }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    /* ---- Stats bar ---- */
+    .stats {
+      display: flex;
+      gap: 24px;
+      padding: 8px 32px;
+      background: #0b1120;
+      border-bottom: 1px solid #1e293b;
+      font-size: 12px;
+      color: var(--sub);
+      font-family: monospace;
+      flex-shrink: 0;
+    }
+    .stats span { color: #f1f5f9; font-weight: 600; }
+
+    /* ---- Main layout ---- */
+    .main {
+      flex: 1;
+      display: flex;
+      gap: 24px;
+      padding: 24px 32px;
+      overflow: hidden;
+    }
+
+    /* ---- Demo grid ---- */
+    .grid-area { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+
+    .instruction {
+      text-align: center;
+      font-size: 15px;
+      color: var(--sub);
+      padding: 4px 0 8px;
+    }
+    .instruction b { color: #f1f5f9; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 16px;
+      flex: 1;
+    }
+
+    .tile {
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      border: 2px solid transparent;
+    }
+
+    .tile-icon { font-size: 36px; line-height: 1; }
+    .tile-label { font-size: 14px; font-weight: 600; opacity: .9; }
+    .tile-count {
+      position: absolute;
+      top: 10px; right: 14px;
+      font-size: 11px;
+      opacity: .6;
+    }
+
+    /* Gaze focus state (set by JS + CSS) */
+    .tile.eyetrax-focus {
+      transform: scale(1.05) !important;
+      filter: brightness(1.2) !important;
+      border-color: rgba(255,255,255,0.5) !important;
+      box-shadow: 0 0 20px rgba(255,255,255,0.15) !important;
+      outline: none !important;
+    }
+
+    /* Dwell selected animation */
+    .tile.eyetrax-dwell-active {
+      animation: tile-dwell 0.4s ease forwards !important;
+    }
+    @keyframes tile-dwell {
+      0%   { transform: scale(1.05); box-shadow: 0 0 0 0 rgba(255,255,255,.5); }
+      40%  { transform: scale(1.12); box-shadow: 0 0 0 16px rgba(255,255,255,0); }
+      100% { transform: scale(1.05); }
+    }
+
+    /* Tile selected state (after dwell) */
+    .tile.selected::after {
+      content: '✓';
+      position: absolute;
+      top: 8px; left: 12px;
+      font-size: 16px;
+      color: rgba(255,255,255,0.9);
+    }
+
+    /* Colors */
+    .t1 { background: linear-gradient(135deg, #dc2626, #ef4444); }
+    .t2 { background: linear-gradient(135deg, #1d4ed8, #3b82f6); }
+    .t3 { background: linear-gradient(135deg, #15803d, #22c55e); }
+    .t4 { background: linear-gradient(135deg, #7c3aed, #a855f7); }
+    .t5 { background: linear-gradient(135deg, #92400e, #f59e0b); }
+    .t6 { background: linear-gradient(135deg, #0e7490, #06b6d4); }
+    .t7 { background: linear-gradient(135deg, #be185d, #ec4899); }
+    .t8 { background: linear-gradient(135deg, #065f46, #10b981); }
+    .t9 { background: linear-gradient(135deg, #1e40af, #6366f1); }
+
+    /* ---- Side panel ---- */
+    .side {
+      width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex-shrink: 0;
+      min-height: 0;
+    }
+
+    .scroll-panel {
+      flex: 1;
+      min-height: 120px;
+      max-height: 42vh;
+      overflow-y: auto;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--sub);
+      padding-right: 6px;
+    }
+    .scroll-panel p { margin-bottom: 10px; }
+    .scroll-panel b { color: #f1f5f9; }
+
+    .panel {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .panel-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--sub);
+      margin-bottom: 10px;
+    }
+    .panel-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      font-size: 13px;
+      border-bottom: 1px solid #0f172a;
+    }
+    .panel-row:last-child { border-bottom: none; }
+    .panel-key { color: var(--sub); }
+    .panel-val { font-weight: 600; color: #f1f5f9; font-family: monospace; font-size: 12px; }
+
+    .score-big {
+      text-align: center;
+      font-size: 48px;
+      font-weight: 800;
+      color: var(--green);
+      line-height: 1;
+      padding: 8px 0 4px;
+    }
+    .score-label { text-align: center; font-size: 11px; color: var(--sub); }
+
+    .btn-reset {
+      width: 100%;
+      padding: 8px;
+      background: #334155;
+      color: #f1f5f9;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .btn-reset:hover { background: #475569; }
+
+    /* ---- Gaze dot (same as content script) ---- */
+    #eyetrax-gaze-dot {
+      position: fixed;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: rgba(239, 68, 68, 0.75);
+      border: 2.5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.55);
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: left 55ms linear, top 55ms linear, opacity 120ms ease;
+      opacity: 1;
+    }
+    #eyetrax-gaze-dot.hidden { opacity: 0; }
+
+    #eyetrax-gaze-fps {
+      position: fixed;
+      font-size: 10px; font-family: monospace;
+      color: rgba(255,255,255,.85);
+      background: rgba(0,0,0,.45);
+      padding: 1px 4px; border-radius: 3px;
+      pointer-events: none; z-index: 9999;
+      transform: translateY(-50%);
+      white-space: nowrap; user-select: none;
+    }
+
+    /* ---- No service warning ---- */
+    .warning {
+      position: fixed;
+      bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #450a0a; color: #fca5a5;
+      padding: 10px 20px; border-radius: 10px;
+      font-size: 13px; font-weight: 500;
+      display: none;
+    }
+    .warning.show { display: block; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <span class="header-logo">👁</span>
+      <div>
+        <div class="header-title">EyeTrax Demo</div>
+        <div class="header-sub">Webcam-based Gaze Tracking</div>
+      </div>
+    </div>
+    <div id="conn-status" class="status-pill disconnected">
+      <span class="status-dot"></span>
+      <span id="conn-text">Đang kết nối…</span>
+    </div>
+  </div>
+
+  <!-- Stats bar -->
+  <div class="stats">
+    <div>FPS: <span id="stat-fps">—</span></div>
+    <div>Gaze X: <span id="stat-x">—</span></div>
+    <div>Gaze Y: <span id="stat-y">—</span></div>
+    <div>Blink: <span id="stat-blink">—</span></div>
+    <div>Frames: <span id="stat-frames">0</span></div>
+  </div>
+
+  <!-- Main content -->
+  <div class="main">
+
+    <!-- Demo grid -->
+    <div class="grid-area">
+      <div class="instruction">
+        <b>Giữa:</b> nhìn ô → nháy mắt = chọn &nbsp;|&nbsp;
+        <b>Mép trên/dưới:</b> nháy mắt = scroll
+      </div>
+
+      <div class="grid">
+        <button class="tile t1" data-label="Gaze">
+          <span class="tile-icon">👁</span>
+          <span class="tile-label">Gaze</span>
+          <span class="tile-count">0</span>
+        </button>
+        <button class="tile t2" data-label="Camera">
+          <span class="tile-icon">📷</span>
+          <span class="tile-label">Camera</span>
+          <span class="tile-count">0</span>
+        </button>
+        <button class="tile t3" data-label="Model">
+          <span class="tile-icon">🧠</span>
+          <span class="tile-label">AI Model</span>
+          <span class="tile-count">0</span>
+        </button>
+        <button class="tile t4" data-label="Extension">
+          <span class="tile-icon">🔌</span>
+          <span class="tile-label">Extension</span>
+          <span class="tile-count">0</span>
+        </button>
+        <button class="tile t5" data-label="Calibrate">
+          <span class="tile-icon">🎯</span>
+          <span class="tile-label">Calibrate</span>
+          <span class="tile-count">0</span>
+        </button>
+        <button class="tile t6" data-label="Stream">
+          <span class="tile-icon">📡</span>
+          <span class="tile-label">Stream</span>
+          <span class="tile-count">0</span>
+        </button>
+        <button class="tile t7" data-label="HCI">
+          <span class="tile-icon">🖱</span>
+          <span class="tile-label">HCI</span>
+          <span class="tile-count">0</span>
+        </button>
+        <button class="tile t8" data-label="Python">
+          <span class="tile-icon">🐍</span>
+          <span class="tile-label">Python</span>
+          <span class="tile-count">0</span>
+        </button>
+        <button class="tile t9" data-label="EyeTrax">
+          <span class="tile-icon">✨</span>
+          <span class="tile-label">EyeTrax</span>
+          <span class="tile-count">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Side panel -->
+    <div class="side">
+      <div class="panel">
+        <div class="panel-title">Điểm số</div>
+        <div class="score-big" id="score">0</div>
+        <div class="score-label">lượt chọn thành công</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Thông số</div>
+        <div class="panel-row">
+          <span class="panel-key">Filter</span>
+          <span class="panel-val" id="info-filter">kalman_ema</span>
+        </div>
+        <div class="panel-row">
+          <span class="panel-key">Profile</span>
+          <span class="panel-val" id="info-profile">—</span>
+        </div>
+        <div class="panel-row">
+          <span class="panel-key">Click</span>
+          <span class="panel-val">Giữa + nháy mắt</span>
+        </div>
+        <div class="panel-row">
+          <span class="panel-key">Scroll</span>
+          <span class="panel-val">Mép + nháy mắt</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Văn bản (test scroll)</div>
+        <div class="scroll-panel" id="scroll-panel">
+          <p><b>↑</b> Nhìn dải xanh <b>trên cùng</b> màn hình → nháy mắt để cuộn lên.</p>
+          <p><b>↓</b> Nhìn dải xanh <b>dưới cùng</b> → nháy mắt để cuộn xuống.</p>
+          <p>Đoạn 1 — EyeTrax kết hợp Python (gaze) và Chrome Extension (tương tác DOM).</p>
+          <p>Đoạn 2 — Calibration 9 điểm lưu profile .pkl, không cần calibrate mỗi lần mở máy.</p>
+          <p>Đoạn 3 — Filter kalman_ema làm mượt tọa độ trước khi gửi WebSocket.</p>
+          <p>Đoạn 4 — Blink detector dùng EAR (Eye Aspect Ratio) từ MediaPipe landmarks.</p>
+          <p>Đoạn 5 — Scroll ưu tiên khối có overflow gần tầm nhìn, không thì cuộn cả trang.</p>
+          <p>Đoạn 6 — Cooldown scroll ~0.5s tránh cuộn liên tục khi nhắm mắt lâu.</p>
+          <p>Đoạn 7 — Hết nội dung. Tiếp tục nháy mắt ở mép dưới để kiểm tra scroll.</p>
+          <p>Đoạn 8 — Demo đồ án: gaze overlay, highlight, click, scroll edge zones.</p>
+        </div>
+      </div>
+
+      <button class="btn-reset" id="btn-reset">↺ Reset điểm</button>
+    </div>
+
+  </div><!-- .main -->
+
+  <!-- Warning khi chưa kết nối -->
+  <div class="warning" id="warning">
+    ⚠ Chưa kết nối service. Chạy: <code>eyetrax-service --profile main</code>
+  </div>
+
+  <script src="../content/gaze_overlay.js"></script>
+  <script>
+    // ---------------------------------------------------------------- //
+    //  Constants                                                        //
+    // ---------------------------------------------------------------- //
+    const WS_URL   = 'ws://127.0.0.1:8765/gaze';
+    const HIT_DEBOUNCE_MS = 80;
+    const CLICK_COOLDOWN_MS = 500;
+
+    // ---------------------------------------------------------------- //
+    //  State                                                            //
+    // ---------------------------------------------------------------- //
+    let ws           = null;
+    let totalFrames  = 0;
+    let score        = 0;
+    let lastFocused  = null;
+    let hitDebounce  = null;
+    let wasBlinking  = false;
+    let lastClickMs  = 0;
+
+    // ---------------------------------------------------------------- //
+    //  DOM refs                                                         //
+    // ---------------------------------------------------------------- //
+    const dot        = document.getElementById('eyetrax-gaze-dot');
+    const fpsBadge   = document.getElementById('eyetrax-gaze-fps');
+    const connStatus = document.getElementById('conn-status');
+    const connText   = document.getElementById('conn-text');
+    const statFps    = document.getElementById('stat-fps');
+    const statX      = document.getElementById('stat-x');
+    const statY      = document.getElementById('stat-y');
+    const statBlink  = document.getElementById('stat-blink');
+    const statFrames = document.getElementById('stat-frames');
+    const scoreEl    = document.getElementById('score');
+    const warning    = document.getElementById('warning');
+    const tiles      = document.querySelectorAll('.tile');
+
+    // ---------------------------------------------------------------- //
+    //  Coordinate conversion                                            //
+    // ---------------------------------------------------------------- //
+    function toViewport(sx, sy) {
+      const chromeUI = window.outerHeight - window.innerHeight;
+      return { x: sx - window.screenX, y: sy - window.screenY - chromeUI };
+    }
+
+    // ---------------------------------------------------------------- //
+    //  DOM Hit-test                                                     //
+    // ---------------------------------------------------------------- //
+    function clearHighlight() {
+      if (lastFocused) {
+        lastFocused.classList.remove('eyetrax-focus');
+        lastFocused = null;
+      }
+    }
+
+    function runHitTest(vx, vy) {
+      dot.style.visibility = 'hidden';
+      const el = document.elementFromPoint(vx, vy);
+      dot.style.visibility = '';
+
+      const tile = el?.closest('.tile');
+      if (!tile) { clearHighlight(); return; }
+
+      if (tile !== lastFocused) {
+        clearHighlight();
+        tile.classList.add('eyetrax-focus');
+        lastFocused = tile;
+      }
+    }
+
+    function onSelect(tile) {
+      if (Date.now() - lastClickMs < CLICK_COOLDOWN_MS) return;
+      lastClickMs = Date.now();
+      // Visual feedback
+      tile.classList.add('eyetrax-dwell-active');
+      tile.classList.add('selected');
+      setTimeout(() => tile.classList.remove('eyetrax-dwell-active'), 400);
+
+      // Update count on tile
+      const countEl = tile.querySelector('.tile-count');
+      const n = parseInt(countEl.textContent || '0') + 1;
+      countEl.textContent = n;
+
+      // Score
+      score++;
+      scoreEl.textContent = score;
+
+      // Flash score
+      scoreEl.style.color = '#22c55e';
+      setTimeout(() => scoreEl.style.color = '', 400);
+    }
+
+    // ---------------------------------------------------------------- //
+    //  Gaze update                                                      //
+    // ---------------------------------------------------------------- //
+    let hideTimer = null;
+
+    function onGaze(gaze) {
+      totalFrames++;
+      statFrames.textContent = totalFrames;
+      statFps.textContent    = gaze.fps ? Math.round(gaze.fps) : '—';
+      statBlink.textContent  = gaze.blink ? '😑 Blink' : '👁 Open';
+
+      if (gaze.blink) {
+        if (!wasBlinking && lastFocused) onSelect(lastFocused);
+        wasBlinking = true;
+        dot.classList.add('hidden');
+        fpsBadge.textContent = '';
+        clearTimeout(hideTimer);
+        return;
+      }
+
+      wasBlinking = false;
+      clearTimeout(hideTimer);
+      dot.classList.remove('hidden');
+
+      const { x, y } = toViewport(gaze.x, gaze.y);
+      statX.textContent = Math.round(x);
+      statY.textContent = Math.round(y);
+
+      dot.style.left = x + 'px';
+      dot.style.top  = y + 'px';
+
+      fpsBadge.textContent = gaze.fps ? `${Math.round(gaze.fps)} fps` : '';
+      fpsBadge.style.left  = (x + 16) + 'px';
+      fpsBadge.style.top   = (y - 20) + 'px';
+
+      clearTimeout(hitDebounce);
+      hitDebounce = setTimeout(() => runHitTest(x, y), HIT_DEBOUNCE_MS);
+    }
+
+    // ---------------------------------------------------------------- //
+    //  WebSocket                                                        //
+    // ---------------------------------------------------------------- //
+    function setConnStatus(s, text) {
+      connStatus.className = `status-pill ${s}`;
+      connText.textContent = text;
+      warning.classList.toggle('show', s !== 'connected');
+    }
+
+    function connect() {
+      try {
+        ws = new WebSocket(WS_URL);
+        setConnStatus('disconnected', 'Đang kết nối…');
+      } catch { setConnStatus('error', 'Lỗi kết nối'); return; }
+
+      ws.onopen = () => {
+        setConnStatus('connected', 'Đã kết nối');
+
+        // Lấy thông tin service
+        fetch('http://127.0.0.1:8765/health')
+          .then(r => r.json())
+          .then(d => {
+            document.getElementById('info-profile').textContent = d.active_profile ?? '—';
+          }).catch(() => {});
+      };
+
+      ws.onmessage = ({ data }) => {
+        try {
+          const msg = JSON.parse(data);
+          if (msg.type === 'gaze') onGaze(msg);
+        } catch (_) {}
+      };
+
+      ws.onclose = () => {
+        setConnStatus('disconnected', 'Mất kết nối — thử lại…');
+        setTimeout(connect, 3000);
+      };
+
+      ws.onerror = () => setConnStatus('error', 'Lỗi WS');
+    }
+
+    // ---------------------------------------------------------------- //
+    //  UI controls                                                      //
+    // ---------------------------------------------------------------- //
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      score = 0;
+      scoreEl.textContent = '0';
+      tiles.forEach(t => {
+        t.classList.remove('selected');
+        t.querySelector('.tile-count').textContent = '0';
+      });
+    });
+
+    // Tile click (chuột thường)
+    tiles.forEach(tile => {
+      tile.addEventListener('click', () => onSelect(tile));
+    });
+
+    function updateStats(gaze) {
+      totalFrames++;
+      statFrames.textContent = totalFrames;
+      statFps.textContent = gaze.fps ? Math.round(gaze.fps) : '—';
+      statBlink.textContent = gaze.blink ? '😑 Blink' : '👁 Open';
+      if (!gaze.blink) {
+        const { x, y } = toViewport(gaze.x, gaze.y);
+        statX.textContent = Math.round(x);
+        statY.textContent = Math.round(y);
+      }
+    }
+
+    function pollExtensionStatus() {
+      chrome.runtime.sendMessage({ type: 'GET_STATUS' }, (resp) => {
+        if (chrome.runtime.lastError || !resp) {
+          setConnStatus('disconnected', 'Bật extension + Connect');
+          return;
+        }
+        const labels = { connected: 'Đã kết nối', disconnected: 'Chưa kết nối', error: 'Lỗi' };
+        setConnStatus(resp.status, labels[resp.status] ?? resp.status);
+        if (resp.info?.active_profile) {
+          document.getElementById('info-profile').textContent = resp.info.active_profile;
+        }
+      });
+    }
+
+    // Extension inject content script → nháy mắt/click do gaze_overlay.js
+    if (window.__eyetraxInjected) {
+      document.addEventListener('eyetrax:gaze', (e) => { if (e.detail) updateStats(e.detail); });
+      chrome.runtime.onMessage.addListener((msg) => {
+        if (msg.type === 'EYETRAX_GAZE') updateStats(msg.gaze);
+      });
+      pollExtensionStatus();
+      setInterval(pollExtensionStatus, 2500);
+    } else {
+      connect();
+    }
+  </script>
+</body>
+</html>

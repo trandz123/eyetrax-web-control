@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+.venv/
+.env
+
+# Gaze models (profile cá nhân — không commit lên repo)
+models/*.pkl
+
+# Cấu hình người dùng
+config/eyetrax.local.json
+
+# Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Chrome Extension build output
+chrome-extension/dist/
+chrome-extension/node_modules/
+chrome-extension/*.zip
+
+# Logs
+*.log
+logs/

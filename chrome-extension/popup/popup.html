@@ -1,0 +1,2091 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>EyeTrax</title>
+  <style>
+    /* ================================================================
+       CSS Variables & Reset
+    ================================================================ */
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #263347;
+      --border: #334155;
+      --border-faint: #1e293b;
+      --text-1: #f1f5f9;
+      --text-2: #94a3b8;
+      --text-3: #64748b;
+      --blue: #2563eb;
+      --blue-h: #1d4ed8;
+      --blue-l: #3b82f6;
+      --green: #16a34a;
+      --green-l: #22c55e;
+      --orange: #d97706;
+      --orange-l: #f59e0b;
+      --red: #dc2626;
+      --red-l: #ef4444;
+      --r-sm: 8px;
+      --r-md: 12px;
+      --r-lg: 16px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 600px;
+      max-height: 600px;
+      overflow: hidden;
+    }
+
+    body {
+      width: 380px;
+      display: flex;
+      flex-direction: column;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+      font-size: 13px;
+      background: var(--bg);
+      color: var(--text-1);
+      line-height: 1.45;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ================================================================
+       Header
+    ================================================================ */
+    .header {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      padding: 10px 14px 9px;
+      border-bottom: 1px solid var(--border-faint);
+      gap: 9px;
+    }
+
+    .header-logo {
+      width: 30px;
+      height: 30px;
+      background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+
+    .header-text {
+      flex: 1;
+    }
+
+    .header-title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .header-subtitle {
+      font-size: 10px;
+      color: var(--text-3);
+      margin-top: 1px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ver-badge {
+      font-size: 10px;
+      color: var(--text-3);
+      background: var(--surface);
+      padding: 2px 7px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+    }
+
+    /* Header status pill */
+    .hpill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .hpill-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .hpill.idle {
+      background: rgba(100, 116, 139, .15);
+      color: var(--text-3);
+    }
+
+    .hpill.idle .hpill-dot {
+      background: var(--text-3);
+    }
+
+    .hpill.ready {
+      background: rgba(22, 163, 74, .15);
+      color: var(--green-l);
+    }
+
+    .hpill.ready .hpill-dot {
+      background: var(--green-l);
+      animation: pulse 1.8s infinite;
+    }
+
+    .hpill.tracking {
+      background: rgba(37, 99, 235, .2);
+      color: #60a5fa;
+    }
+
+    .hpill.tracking .hpill-dot {
+      background: #60a5fa;
+      animation: pulse 1.8s infinite;
+    }
+
+    .hpill.error {
+      background: rgba(220, 38, 38, .15);
+      color: var(--red-l);
+    }
+
+    .hpill.error .hpill-dot {
+      background: var(--red-l);
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .4
+      }
+    }
+
+    /* ================================================================
+       Tab Navigation (bottom bar)
+    ================================================================ */
+    .tab-nav {
+      display: flex;
+      flex-shrink: 0;
+      align-items: stretch;
+      gap: 4px;
+      margin: 0 10px 10px;
+      padding: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      box-shadow: 0 -8px 24px rgba(0, 0, 0, .18);
+    }
+
+    .tab-btn {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      padding: 9px 6px 8px;
+      background: transparent;
+      border: none;
+      border-radius: calc(var(--r-md) - 4px);
+      color: var(--text-3);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: .01em;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: color .18s ease, background .18s ease, box-shadow .18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover:not(.active) {
+      color: var(--text-2);
+      background: rgba(255, 255, 255, .05);
+    }
+
+    .tab-btn.active {
+      color: var(--text-1);
+      background: var(--surface-2);
+      box-shadow:
+        inset 0 0 0 1px rgba(148, 163, 184, .14),
+        0 1px 2px rgba(0, 0, 0, .22);
+    }
+
+    .tab-btn.active::before {
+      content: '';
+      position: absolute;
+      top: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 18px;
+      height: 2px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--blue), var(--blue-l));
+    }
+
+    .tab-btn:focus-visible {
+      outline: 2px solid var(--blue-l);
+      outline-offset: 1px;
+    }
+
+    /* ================================================================
+       Tab Panes
+    ================================================================ */
+    .tab-pane {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 4px 12px 6px;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    .tab-pane::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .tab-pane::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 99px;
+    }
+
+    /* ================================================================
+       Status Card (global — luôn hiển thị dưới header)
+    ================================================================ */
+    .status-card {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      flex-shrink: 0;
+      background: var(--border-faint);
+      border-radius: var(--r-md);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin: 8px 12px 6px;
+    }
+
+    .card-head {
+      grid-column: 1 / -1;
+      padding: 6px 12px;
+      background: var(--surface);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: .07em;
+    }
+
+    .si {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      background: var(--surface);
+    }
+
+    .si-ico {
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .si-lbl {
+      flex: 1;
+      font-size: 11px;
+      color: var(--text-2);
+    }
+
+    .si-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .si-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      transition: background .25s;
+    }
+
+    .si-dot.ok {
+      background: var(--green-l);
+      box-shadow: 0 0 5px rgba(34, 197, 94, .5);
+    }
+
+    .si-dot.warn {
+      background: var(--orange-l);
+    }
+
+    .si-dot.err {
+      background: var(--red-l);
+    }
+
+    .si-dot.dim {
+      background: var(--text-3);
+    }
+
+    .si-val {
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .si-val.ok {
+      color: var(--green-l);
+    }
+
+    .si-val.warn {
+      color: var(--orange-l);
+    }
+
+    .si-val.err {
+      color: var(--red-l);
+    }
+
+    .si-val.dim {
+      color: var(--text-3);
+    }
+
+    /* ================================================================
+       Alert Banner
+    ================================================================ */
+    .alert {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: var(--r-md);
+      margin-bottom: 8px;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .alert-ico {
+      font-size: 16px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .alert-body {
+      flex: 1;
+    }
+
+    .alert-title {
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .alert.err {
+      background: rgba(220, 38, 38, .1);
+      border: 1px solid rgba(220, 38, 38, .3);
+      color: #fca5a5;
+    }
+
+    .alert.warn {
+      background: rgba(217, 119, 6, .1);
+      border: 1px solid rgba(217, 119, 6, .3);
+      color: #fcd34d;
+    }
+
+    .alert.info {
+      background: rgba(37, 99, 235, .1);
+      border: 1px solid rgba(37, 99, 235, .3);
+      color: #93c5fd;
+    }
+
+    .alert.ok {
+      background: rgba(22, 163, 74, .1);
+      border: 1px solid rgba(22, 163, 74, .3);
+      color: #86efac;
+    }
+
+    /* ================================================================
+       Tracking Banner
+    ================================================================ */
+    .track-banner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 13px;
+      background: rgba(37, 99, 235, .1);
+      border: 1px solid rgba(37, 99, 235, .3);
+      border-radius: var(--r-md);
+      margin-bottom: 10px;
+      transition: background .2s, border-color .2s;
+    }
+
+    .track-banner.paused {
+      background: rgba(217, 119, 6, .1);
+      border-color: rgba(217, 119, 6, .35);
+    }
+
+    .track-banner.paused #track-pulse {
+      background: var(--orange-l);
+      animation: none;
+      opacity: 0.7;
+    }
+
+    .track-pulse {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #60a5fa;
+      animation: pulse 1.5s infinite;
+      flex-shrink: 0;
+    }
+
+    .track-text {
+      flex: 1;
+      font-size: 12px;
+      color: #93c5fd;
+    }
+
+    .track-text-title {
+      font-weight: 600;
+    }
+
+    .track-text-sub {
+      font-size: 11px;
+      opacity: .8;
+    }
+
+    /* ================================================================
+       Buttons
+    ================================================================ */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: none;
+      border-radius: var(--r-sm);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .15s, transform .1s, background .15s;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      opacity: .88;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(.98);
+    }
+
+    .btn:disabled {
+      opacity: .38;
+      cursor: not-allowed;
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--blue-l);
+      outline-offset: 2px;
+    }
+
+    .btn-w {
+      width: 100%;
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--blue-h);
+      opacity: 1;
+    }
+
+    .btn-success {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .btn-warning {
+      background: var(--orange);
+      color: #fff;
+    }
+
+    .btn-muted {
+      background: var(--surface);
+      color: var(--text-2);
+      border: 1px solid var(--border);
+    }
+
+    .btn-muted:hover:not(:disabled) {
+      background: var(--surface-2);
+      opacity: 1;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-3);
+      border: 1px dashed var(--border);
+      font-size: 12px;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text-2);
+      border-color: var(--text-3);
+      background: rgba(255,255,255,.04);
+    }
+
+    /* Segmented control (chế độ click) */
+    .seg-ctrl {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .seg-opt {
+      flex: 1;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .seg-opt input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .seg-opt span {
+      display: block;
+      text-align: center;
+      padding: 8px 4px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-3);
+      border-left: 1px solid var(--border);
+      transition: color .15s, background .15s;
+      user-select: none;
+    }
+
+    .seg-opt:first-child span { border-left: none; }
+
+    .seg-opt input[type="radio"]:checked + span {
+      color: var(--text-1);
+      background: var(--surface-2);
+      font-weight: 600;
+    }
+
+    .seg-opt:hover span { color: var(--text-2); }
+
+    .seg-label {
+      font-size: 11px;
+      color: var(--text-2);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .seg-sub {
+      font-size: 12px;
+      color: var(--text-2);
+      margin-top: 6px;
+      line-height: 1.45;
+    }
+
+    /* Color picker */
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .color-swatch-btn {
+      position: relative;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--r-sm);
+      border: 2px solid var(--border);
+      overflow: hidden;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+      background: none;
+      transition: border-color .15s;
+    }
+
+    .color-swatch-btn:hover { border-color: var(--text-2); }
+    .color-swatch-btn:focus-visible { outline: 2px solid var(--blue-l); }
+
+    .color-swatch-btn input[type="color"] {
+      position: absolute;
+      inset: -4px;
+      width: calc(100% + 8px);
+      height: calc(100% + 8px);
+      opacity: 0;
+      cursor: pointer;
+      border: none;
+      padding: 0;
+    }
+
+    .color-swatch-preview {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 3px;
+      pointer-events: none;
+    }
+
+    .color-hex-input {
+      flex: 1;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: .05em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      color: var(--text-1);
+      padding: 6px 10px;
+      text-transform: uppercase;
+    }
+
+    .color-hex-input:focus {
+      outline: none;
+      border-color: var(--blue-l);
+    }
+
+    .color-hex-input.invalid {
+      border-color: var(--red-l);
+      color: var(--red-l);
+    }
+
+    .color-presets {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .color-preset {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+      transition: transform .12s, border-color .12s;
+    }
+
+    .color-preset:hover { transform: scale(1.18); }
+    .color-preset.active { border-color: #fff; transform: scale(1.12); }
+
+    /* MAE result card (accuracy step) */
+    .mae-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mae-card.hidden { display: none !important; }
+
+    .mae-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .mae-label { color: var(--text-2); }
+    .mae-value { font-weight: 700; font-size: 13px; }
+    .mae-value.ok   { color: var(--green-l); }
+    .mae-value.warn { color: var(--orange-l); }
+    .mae-value.err  { color: var(--red-l); }
+
+    .mae-bar-wrap {
+      height: 6px;
+      background: var(--surface-2);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .mae-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width .4s ease;
+    }
+
+    .mae-bar-fill.ok   { background: var(--green-l); }
+    .mae-bar-fill.warn { background: var(--orange-l); }
+    .mae-bar-fill.err  { background: var(--red-l); }
+
+    .mae-tip {
+      font-size: 11px;
+      color: var(--text-3);
+      line-height: 1.4;
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .bgroup {
+      display: flex;
+      gap: 7px;
+    }
+
+    .bgroup .btn {
+      flex: 1;
+    }
+
+    /* ================================================================
+       Toggle Switch
+    ================================================================ */
+    .toggle-card {
+      background: var(--surface);
+      border-radius: var(--r-md);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .toggle-card-head {
+      padding: 6px 12px;
+      border-bottom: 1px solid var(--border-faint);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: .07em;
+    }
+
+    .trow {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 11px;
+      border-bottom: 1px solid var(--border-faint);
+    }
+
+    .trow:last-child {
+      border-bottom: none;
+    }
+
+    .pro-badge {
+      display: inline-block;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #fff;
+      margin-right: 5px;
+      vertical-align: middle;
+      box-shadow: 0 1px 4px rgba(245, 158, 11, .35);
+    }
+
+    .trow-pro {
+      background: linear-gradient(90deg, rgba(245, 158, 11, .06) 0%, transparent 60%);
+    }
+
+    .trow-ico {
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .profile-ico {
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .alert-ico {
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .dbg-acc-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .trow-lbl {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-1);
+      line-height: 1.35;
+    }
+
+    .trow-sub {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-2);
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+
+    .tsw {
+      position: relative;
+      width: 34px;
+      height: 18px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .tsw input {
+      opacity: 0;
+      position: absolute;
+      width: 0;
+      height: 0;
+    }
+
+    .ttrack {
+      display: block;
+      width: 34px;
+      height: 18px;
+      background: var(--border);
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background .2s;
+      position: relative;
+    }
+
+    .ttrack::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      background: #fff;
+      border-radius: 50%;
+      transition: left .2s;
+    }
+
+    .tsw input:checked+.ttrack {
+      background: var(--blue);
+    }
+
+    .tsw input:checked+.ttrack::after {
+      left: 18px;
+    }
+
+    .tsw input:focus-visible+.ttrack {
+      outline: 2px solid var(--blue-l);
+      outline-offset: 2px;
+    }
+
+    /* ================================================================
+       Spinner
+    ================================================================ */
+    .spin {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border: 2px solid rgba(255, 255, 255, .3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: rotate .7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    .spin-dark {
+      border: 2px solid var(--border);
+      border-top-color: var(--blue-l);
+    }
+
+    @keyframes rotate {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ================================================================
+       Calibration Tab — form elements
+    ================================================================ */
+    .sec {
+      margin-bottom: 12px;
+    }
+
+    .sec-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      margin-bottom: 6px;
+    }
+
+    .frow {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .frow+.frow {
+      margin-top: 7px;
+    }
+
+    select,
+    input[type="text"] {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      color: var(--text-1);
+      padding: 7px 10px;
+      font-size: 12px;
+      outline: none;
+      appearance: none;
+      min-width: 0;
+    }
+
+    select:focus,
+    input:focus {
+      border-color: var(--blue-l);
+    }
+
+    select option {
+      background: var(--surface);
+    }
+
+    .profile-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 13px;
+      background: var(--surface);
+      border-radius: var(--r-md);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+
+    .profile-ico {
+      font-size: 20px;
+    }
+
+    .profile-name {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .profile-sub {
+      font-size: 11px;
+      color: var(--text-3);
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border-faint);
+      margin: 10px 0;
+    }
+
+    /* Step status (inline feedback) */
+    .sstatus {
+      padding: 7px 12px;
+      border-radius: var(--r-sm);
+      font-size: 12px;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .sstatus.show {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sstatus.loading {
+      background: var(--surface);
+      color: var(--text-2);
+    }
+
+    .sstatus.success {
+      background: rgba(22, 163, 74, .12);
+      color: #86efac;
+    }
+
+    .sstatus.error {
+      background: rgba(220, 38, 38, .12);
+      color: #fca5a5;
+    }
+
+    /* ================================================================
+       Settings Tab
+    ================================================================ */
+    .set-sec {
+      margin-bottom: 14px;
+    }
+
+    .set-sec-ttl {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      margin-bottom: 7px;
+    }
+
+    .debug-box {
+      background: var(--surface);
+      border-radius: var(--r-sm);
+      padding: 10px 12px;
+      font-size: 11px;
+      font-family: monospace;
+      color: var(--text-3);
+      line-height: 1.7;
+    }
+
+    .debug-box div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .debug-key {
+      color: var(--text-2);
+    }
+
+    .debug-val {
+      color: var(--blue-l);
+    }
+
+    /* ================================================================
+       Onboarding Overlay
+    ================================================================ */
+    .ob-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ob-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border-faint);
+    }
+
+    .ob-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .ob-close {
+      background: none;
+      border: none;
+      color: var(--text-3);
+      cursor: pointer;
+      font-size: 18px;
+      padding: 4px 6px;
+      border-radius: 5px;
+      line-height: 1;
+    }
+
+    .ob-close:hover {
+      color: var(--text-1);
+      background: var(--surface);
+    }
+
+    .ob-close:focus-visible {
+      outline: 2px solid var(--blue-l);
+    }
+
+    /* Progress steps */
+    .prog-row {
+      display: flex;
+      align-items: center;
+      padding: 11px 18px;
+      gap: 0;
+    }
+
+    .prog-step {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      flex: 1;
+    }
+
+    .prog-step:last-child {
+      flex: 0;
+    }
+
+    .prog-circle {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-3);
+      flex-shrink: 0;
+      transition: all .25s;
+    }
+
+    .prog-step.done .prog-circle {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+
+    .prog-step.active .prog-circle {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
+
+    .prog-line {
+      flex: 1;
+      height: 2px;
+      background: var(--border);
+      margin: 0 5px;
+      border-radius: 1px;
+      transition: background .25s;
+    }
+
+    .prog-line.done {
+      background: var(--green);
+    }
+
+    /* Step body */
+    .ob-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 20px 12px;
+    }
+
+    .ob-icon-wrap {
+      width: 56px;
+      height: 56px;
+      background: var(--surface);
+      border-radius: var(--r-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+
+    .ob-step-num {
+      font-size: 11px;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin-bottom: 4px;
+    }
+
+    .ob-step-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .ob-step-desc {
+      font-size: 13px;
+      color: var(--text-2);
+      line-height: 1.65;
+      flex: 1;
+    }
+
+    .ob-footer {
+      padding: 10px 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    /* ================================================================
+       Toast
+    ================================================================ */
+    #toast {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(18px);
+      background: var(--surface-2);
+      color: var(--text-1);
+      padding: 8px 16px;
+      border-radius: var(--r-md);
+      font-size: 12px;
+      border: 1px solid var(--border);
+      opacity: 0;
+      transition: opacity .2s, transform .2s;
+      pointer-events: none;
+      z-index: 200;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Spacer at bottom */
+    .bottom-gap {
+      height: 0;
+    }
+
+    /* Utility */
+    #ctrl-actions {
+      margin-bottom: 8px;
+    }
+
+    .profile-info-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .frow-action {
+      margin-top: 8px;
+    }
+
+    .bgroup-mt {
+      margin-top: 8px;
+    }
+
+    .set-bgroup {
+      margin-bottom: 8px;
+    }
+
+    /* ================================================================
+       Settings — Slider card
+    ================================================================ */
+    .slider-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      overflow: hidden;
+    }
+
+    .slider-item {
+      padding: 11px 14px 12px;
+      border-bottom: 1px solid var(--border-faint);
+    }
+
+    .slider-item:last-child {
+      border-bottom: none;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .slider-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-1);
+    }
+
+    .slider-sub {
+      font-size: 12px;
+      color: var(--text-2);
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+
+    .slider-val-badge {
+      background: var(--surface-2);
+      color: var(--blue-l);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Range input */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+      display: block;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--blue);
+      cursor: pointer;
+      transition: background .15s, transform .1s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background: var(--blue-h);
+      transform: scale(1.15);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--blue);
+      border: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]:focus-visible {
+      outline: 2px solid var(--blue-l);
+      outline-offset: 3px;
+    }
+
+    .btn-reset {
+      margin-top: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      color: var(--text-2);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 10px 14px;
+      width: 100%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background .15s, color .15s;
+    }
+
+    .btn-reset:hover {
+      background: var(--surface-2);
+      color: var(--text-1);
+    }
+
+    .btn-reset:focus-visible {
+      outline: 2px solid var(--blue-l);
+      outline-offset: 2px;
+    }
+
+    /* ================================================================
+       Settings — Debug accordion
+    ================================================================ */
+    .dbg-accordion {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      overflow: hidden;
+    }
+
+    .dbg-acc-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 11px 14px;
+      background: none;
+      border: none;
+      color: var(--text-2);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: color .15s;
+    }
+
+    .dbg-acc-btn:hover {
+      color: var(--text-1);
+    }
+
+    .dbg-acc-btn:focus-visible {
+      outline: 2px solid var(--blue-l);
+      outline-offset: -2px;
+    }
+
+    .dbg-acc-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dbg-chevron {
+      font-size: 11px;
+      transition: transform .2s;
+      color: var(--text-3);
+    }
+
+    .dbg-chevron.open {
+      transform: rotate(180deg);
+    }
+
+    .dbg-body {
+      border-top: 1px solid var(--border-faint);
+    }
+
+    .dbg-toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-faint);
+    }
+
+    .dbg-toggle-label {
+      flex: 1;
+    }
+
+    .dbg-toggle-name {
+      font-size: 12px;
+      color: var(--text-2);
+    }
+
+    .dbg-toggle-sub {
+      font-size: 10px;
+      color: var(--text-3);
+      margin-top: 1px;
+    }
+
+    .debug-grid {
+      padding: 10px 14px 12px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 3px 14px;
+      font-size: 11px;
+      font-family: monospace;
+    }
+
+    .dg-key {
+      color: #5eead4;
+    }
+
+    .dg-val {
+      color: var(--green-l);
+      text-align: right;
+    }
+
+    .dg-val.err {
+      color: var(--red-l);
+    }
+
+    .dg-val.warn {
+      color: var(--orange-l);
+    }
+
+    .dg-val.dim {
+      color: var(--text-3);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ============================================================
+       HEADER
+  ============================================================ -->
+  <div class="header">
+    <div class="header-logo">👁</div>
+    <div class="header-text">
+      <div class="header-title">EyeTrax</div>
+      <div class="header-subtitle">Điều khiển trình duyệt bằng ánh mắt</div>
+    </div>
+    <div class="header-right">
+      <span class="ver-badge">v0.4</span>
+      <div id="header-pill" class="hpill idle" aria-label="Trạng thái kết nối">
+        <span class="hpill-dot"></span>
+        <span id="header-pill-text">Chưa kết nối</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       STATUS CARD (global — luôn hiển thị)
+  ============================================================ -->
+  <div class="status-card">
+    <div class="card-head">Trạng thái hệ thống</div>
+    <div class="si">
+      <span class="si-lbl">Server</span>
+      <div class="si-right">
+        <span id="si-server-dot" class="si-dot dim"></span>
+        <span id="si-server" class="si-val dim">Đang kiểm tra…</span>
+      </div>
+    </div>
+    <div class="si">
+      <span class="si-lbl">Camera</span>
+      <div class="si-right">
+        <span id="si-camera-dot" class="si-dot dim"></span>
+        <span id="si-camera" class="si-val dim">Chưa kiểm tra</span>
+      </div>
+    </div>
+    <div class="si">
+      <span class="si-lbl">Mô hình AI</span>
+      <div class="si-right">
+        <span id="si-model-dot" class="si-dot dim"></span>
+        <span id="si-model" class="si-val dim">Chưa sẵn sàng</span>
+      </div>
+    </div>
+    <div class="si">
+      <span class="si-lbl">Hiệu chuẩn</span>
+      <div class="si-right">
+        <span id="si-calib-dot" class="si-dot dim"></span>
+        <span id="si-calib" class="si-val dim">Chưa có</span>
+      </div>
+    </div>
+    <div class="si">
+      <span class="si-lbl">Tracking</span>
+      <div class="si-right">
+        <span id="si-tracking-dot" class="si-dot dim"></span>
+        <span id="si-tracking" class="si-val dim">Đang tắt</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       TAB 1: ĐIỀU KHIỂN
+  ============================================================ -->
+  <div class="tab-pane active" id="pane-control" role="tabpanel" aria-labelledby="tab-control">
+
+    <!-- Alert area -->
+    <div id="ctrl-alert" class="alert err hidden" role="alert">
+      <div class="alert-body">
+        <div class="alert-title" id="ctrl-alert-title">Chưa kết nối hệ thống</div>
+        <div id="ctrl-alert-desc">Hãy mở EyeTrax Server trước khi bắt đầu.</div>
+      </div>
+    </div>
+
+    <!-- Tracking active banner -->
+    <div id="track-banner" class="track-banner hidden">
+      <div class="track-pulse" id="track-pulse"></div>
+      <div class="track-text">
+        <div class="track-text-title" id="track-banner-title">EyeTrax đang hoạt động</div>
+        <div class="track-text-sub" id="track-banner-sub">Profile: —</div>
+      </div>
+    </div>
+
+    <!-- Action area (rendered by JS) -->
+    <div id="ctrl-actions"></div>
+
+    <!-- 4 feature toggles -->
+    <div class="toggle-card">
+      <div class="toggle-card-head">Tính năng</div>
+
+      <div class="trow">
+        <div class="trow-lbl">
+          Click bằng mắt
+          <div class="trow-sub">Nhìn vào nút rồi nháy mắt để click</div>
+        </div>
+        <label class="tsw" aria-label="Bật/tắt click bằng mắt">
+          <input type="checkbox" id="chk-click" checked />
+          <span class="ttrack"></span>
+        </label>
+      </div>
+
+      <div class="trow">
+        <div class="trow-lbl">
+          Scroll bằng mắt
+          <div class="trow-sub">Nhìn mép trên/dưới màn hình để cuộn trang</div>
+        </div>
+        <label class="tsw" aria-label="Bật/tắt scroll bằng mắt">
+          <input type="checkbox" id="chk-scroll" checked />
+          <span class="ttrack"></span>
+        </label>
+      </div>
+
+      <div class="trow">
+        <div class="trow-lbl">
+          Hiện con trỏ ánh nhìn
+          <div class="trow-sub">Vòng tròn nhỏ theo dõi hướng nhìn</div>
+        </div>
+        <label class="tsw" aria-label="Bật/tắt hiện con trỏ ánh nhìn">
+          <input type="checkbox" id="chk-show-dot" checked />
+          <span class="ttrack"></span>
+        </label>
+      </div>
+
+      <div class="trow">
+        <div class="trow-lbl">
+          Hiện vùng scroll
+          <div class="trow-sub">Dải màu ở mép trên/dưới màn hình</div>
+        </div>
+        <label class="tsw" aria-label="Bật/tắt hiện vùng scroll">
+          <input type="checkbox" id="chk-scroll-zones" />
+          <span class="ttrack"></span>
+        </label>
+      </div>
+
+      <div class="trow">
+        <div class="trow-lbl">
+          Âm thanh xác nhận
+          <div class="trow-sub">Tiếng bíp ngắn khi click hoặc scroll thành công</div>
+        </div>
+        <label class="tsw" aria-label="Bật/tắt âm thanh xác nhận">
+          <input type="checkbox" id="chk-sound" />
+          <span class="ttrack"></span>
+        </label>
+      </div>
+
+      <div class="trow">
+        <div class="trow-lbl">
+          Tự tạm dừng khi rời mặt
+          <div class="trow-sub">Không thấy khuôn mặt một lúc → tự pause · Thấy lại → tự tiếp tục</div>
+        </div>
+        <label class="tsw" aria-label="Bật/tắt tự tạm dừng khi rời mặt">
+          <input type="checkbox" id="chk-auto-pause" />
+          <span class="ttrack"></span>
+        </label>
+      </div>
+
+      <div class="trow">
+        <div class="trow-lbl">
+          Tạm dừng bằng nhắm mắt
+          <div class="trow-sub">Nhắm cả 2 mắt ≥ 2s → tạm dừng · Nhắm lại ≥ 2s → tiếp tục</div>
+        </div>
+        <label class="tsw" aria-label="Bật/tắt tạm dừng bằng nhắm mắt">
+          <input type="checkbox" id="chk-eye-close-pause" />
+          <span class="ttrack"></span>
+        </label>
+      </div>
+
+      <div class="trow">
+        <div class="trow-lbl">
+          Nhắc nghỉ mắt (20-20-20)
+          <div class="trow-sub">Mỗi 20 phút nhắc nhìn xa 20 giây · Tự tạm dừng tracking trong lúc nghỉ</div>
+        </div>
+        <label class="tsw" aria-label="Bật/tắt nhắc nghỉ mắt">
+          <input type="checkbox" id="chk-eye-rest" />
+          <span class="ttrack"></span>
+        </label>
+      </div>
+
+      <div class="trow trow-pro">
+        <div class="trow-lbl">
+          <span class="pro-badge">PRO</span>Xác nhận click 2 bước
+          <div class="trow-sub">Nháy lần 1 = chọn (viền cam) · Nháy lần 2 trong 1.5s = click thật · Chống click nhầm</div>
+        </div>
+        <label class="tsw" aria-label="Bật/tắt xác nhận click 2 bước PRO">
+          <input type="checkbox" id="chk-confirm-click" />
+          <span class="ttrack"></span>
+        </label>
+      </div>
+
+      <div class="trow trow-pro">
+        <div class="trow-lbl">
+          <span class="pro-badge">PRO</span>Điều khiển media bằng mắt
+          <div class="trow-sub">Thanh nổi ⏪ ⏯ ⏩ 🔇 — nhìn vào nút rồi blink/dwell để điều khiển video</div>
+        </div>
+        <label class="tsw" aria-label="Bật/tắt điều khiển media bằng mắt PRO">
+          <input type="checkbox" id="chk-media-control" />
+          <span class="ttrack"></span>
+        </label>
+      </div>
+
+      <div class="trow trow-pro">
+        <div class="trow-lbl">
+          <span class="pro-badge">PRO</span>Điều hướng trang
+          <div class="trow-sub">Mép trái + nháy mắt = lùi trang · Mép phải + nháy mắt = tiến trang</div>
+        </div>
+        <label class="tsw" aria-label="Bật/tắt điều hướng trang PRO">
+          <input type="checkbox" id="chk-nav" />
+          <span class="ttrack"></span>
+        </label>
+      </div>
+
+    </div>
+
+    <div class="bottom-gap"></div>
+  </div>
+
+  <!-- ============================================================
+       TAB 2: HIỆU CHUẨN
+  ============================================================ -->
+  <div class="tab-pane" id="pane-calibration" role="tabpanel" aria-labelledby="tab-calibration">
+
+    <!-- Profile hiện tại -->
+    <div class="profile-row">
+      <div class="profile-info-body">
+        <div class="profile-name" id="calib-profile-name">Chưa có profile</div>
+        <div class="profile-sub" id="calib-model-status">Mô hình AI chưa sẵn sàng</div>
+      </div>
+    </div>
+
+    <!-- Tải profile có sẵn -->
+    <div class="sec">
+      <div class="sec-lbl">Tải profile có sẵn</div>
+      <div class="frow">
+        <select id="select-profile" aria-label="Chọn profile hiện có">
+          <option value="">— Đang tải… —</option>
+        </select>
+        <button id="btn-load" class="btn btn-primary btn-sm" aria-label="Tải profile đã chọn">
+          Tải profile
+        </button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Hiệu chuẩn mới -->
+    <div class="sec">
+      <div class="sec-lbl">Tạo profile mới / Hiệu chuẩn lại</div>
+      <div class="frow">
+        <input id="input-profile-name" type="text" placeholder="Tên profile (vd: main)" value="main"
+          aria-label="Tên profile mới" />
+      </div>
+      <div class="frow">
+        <select id="select-method" aria-label="Phương pháp hiệu chuẩn">
+          <option value="9p">9 điểm — Khuyên dùng</option>
+          <option value="5p">5 điểm — Nhanh hơn</option>
+          <option value="lissajous">Lissajous — Nâng cao</option>
+          <option value="dense">Lưới dày — Chính xác nhất</option>
+        </select>
+      </div>
+      <div class="frow frow-action">
+        <button id="btn-calibrate" class="btn btn-warning btn-w" aria-label="Bắt đầu hiệu chuẩn và lưu profile">
+          Bắt đầu hiệu chuẩn
+        </button>
+      </div>
+    </div>
+
+    <!-- Feedback -->
+    <div id="calib-status" class="sstatus" aria-live="polite"></div>
+
+    <div class="bottom-gap"></div>
+  </div>
+
+  <!-- ============================================================
+       TAB 3: CÀI ĐẶT
+  ============================================================ -->
+  <div class="tab-pane" id="pane-settings" role="tabpanel" aria-labelledby="tab-settings">
+
+    <!-- Kết nối nhanh -->
+    <!-- <div class="set-sec">
+      <div class="set-sec-ttl">Kết nối</div>
+      <div class="bgroup">
+        <button id="btn-reconnect" class="btn btn-primary btn-sm"
+                aria-label="Thử kết nối lại với EyeTrax Server">
+          🔄 Kết nối lại
+        </button>
+        <button id="btn-disconnect" class="btn btn-muted btn-sm"
+                aria-label="Ngắt kết nối WebSocket">
+          ⏹ Ngắt
+        </button>
+      </div>
+    </div> -->
+
+    <!-- Chế độ click -->
+    <div class="set-sec">
+      <div class="set-sec-ttl">Chế độ click</div>
+      <div class="slider-card">
+        <div class="slider-item">
+          <span class="seg-label">Kích hoạt click bằng cách nào?</span>
+          <div class="seg-ctrl" role="radiogroup" aria-label="Chế độ click">
+            <label class="seg-opt">
+              <input type="radio" name="click-mode" value="blink" />
+              <span>👁 Nháy mắt</span>
+            </label>
+            <label class="seg-opt">
+              <input type="radio" name="click-mode" value="dwell" />
+              <span>⏱ Nhìn giữ</span>
+            </label>
+            <label class="seg-opt">
+              <input type="radio" name="click-mode" value="both" checked />
+              <span>✦ Cả hai</span>
+            </label>
+          </div>
+          <div class="seg-sub" id="seg-click-mode-desc">
+            Nháy mắt hoặc nhìn giữ đủ thời gian đều có thể click.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sliders: Điều chỉnh -->
+    <div class="set-sec">
+      <div class="set-sec-ttl">Điều chỉnh</div>
+      <div class="slider-card">
+
+        <!-- Thời gian nhìn để click -->
+        <div class="slider-item">
+          <div class="slider-row">
+            <div>
+              <div class="slider-label">Thời gian nhìn để click</div>
+              <div class="slider-sub">Nhìn giữ vào nút/link đủ thời gian → tự động click</div>
+            </div>
+            <span class="slider-val-badge" id="val-dwell">800ms</span>
+          </div>
+          <input type="range" id="rng-dwell" min="200" max="2000" step="50" value="800"
+            aria-label="Thời gian dwell để click" />
+        </div>
+
+        <!-- Độ nhạy di chuyển -->
+        <div class="slider-item">
+          <div class="slider-row">
+            <div>
+              <div class="slider-label">Độ mượt con trỏ ánh nhìn</div>
+              <div class="slider-sub">Cao = mượt hơn / ít rung. Thấp = bám mắt nhanh hơn</div>
+            </div>
+            <span class="slider-val-badge" id="val-sensitivity">5</span>
+          </div>
+          <input type="range" id="rng-sensitivity" min="1" max="10" step="1" value="5"
+            aria-label="Độ mượt con trỏ gaze" />
+        </div>
+
+        <!-- Tốc độ scroll -->
+        <div class="slider-item">
+          <div class="slider-row">
+            <div>
+              <div class="slider-label">Tốc độ cuộn trang</div>
+              <div class="slider-sub">Số pixel cuộn mỗi lần nháy mắt ở mép màn hình</div>
+            </div>
+            <span class="slider-val-badge" id="val-scrollspeed">3x</span>
+          </div>
+          <input type="range" id="rng-scrollspeed" min="1" max="10" step="1" value="3"
+            aria-label="Tốc độ cuộn trang bằng mắt" />
+        </div>
+
+        <!-- Độ rộng vùng scroll -->
+        <div class="slider-item">
+          <div class="slider-row">
+            <div>
+              <div class="slider-label">Độ rộng vùng scroll</div>
+              <div class="slider-sub">Mép trên/dưới màn hình chiếm bao nhiêu % để kích hoạt cuộn</div>
+            </div>
+            <span class="slider-val-badge" id="val-zone-height">10%</span>
+          </div>
+          <input type="range" id="rng-zone-height" min="5" max="25" step="1" value="10"
+            aria-label="Độ rộng vùng scroll mép màn hình" />
+        </div>
+
+        <!-- Kích thước con trỏ gaze -->
+        <div class="slider-item">
+          <div class="slider-row">
+            <div>
+              <div class="slider-label">Kích thước con trỏ ánh nhìn</div>
+              <div class="slider-sub">Đường kính chấm gaze trên màn hình</div>
+            </div>
+            <span class="slider-val-badge" id="val-dot-size">22px</span>
+          </div>
+          <input type="range" id="rng-dot-size" min="10" max="48" step="2" value="22"
+            aria-label="Kích thước con trỏ gaze" />
+        </div>
+
+        <!-- Màu con trỏ gaze -->
+        <div class="slider-item">
+          <div class="slider-label" style="margin-bottom:8px">Màu con trỏ ánh nhìn</div>
+          <div class="color-row">
+            <button class="color-swatch-btn" aria-label="Mở bộ chọn màu" title="Nhấn để chọn màu">
+              <span class="color-swatch-preview" id="color-swatch-preview" style="background:#ef4444"></span>
+              <input type="color" id="pick-dot-color" value="#ef4444" tabindex="-1" aria-hidden="true" />
+            </button>
+            <input type="text" id="txt-dot-color" class="color-hex-input"
+              value="#EF4444" maxlength="7" placeholder="#EF4444"
+              aria-label="Nhập mã màu hex" spellcheck="false" />
+          </div>
+          <div class="color-presets" id="color-presets" role="group" aria-label="Màu gợi ý">
+            <!-- rendered by JS -->
+          </div>
+          <div class="slider-sub" style="margin-top:6px">Nhập mã hex hoặc nhấn ô màu để chọn</div>
+        </div>
+
+        <!-- Tự tạm dừng khi rời mặt -->
+        <div class="slider-item">
+          <div class="slider-row">
+            <div>
+              <div class="slider-label">Thời gian chờ rời mặt</div>
+              <div class="slider-sub">Không thấy mặt bao lâu thì tự tạm dừng (bật ở tab Điều khiển)</div>
+            </div>
+            <span class="slider-val-badge" id="val-auto-pause-delay">3s</span>
+          </div>
+          <input type="range" id="rng-auto-pause-delay" min="1" max="10" step="1" value="3"
+            aria-label="Thời gian chờ trước khi tự tạm dừng" />
+        </div>
+
+        <!-- Thời gian nhắm mắt để tạm dừng -->
+        <div class="slider-item">
+          <div class="slider-row">
+            <div>
+              <div class="slider-label">Thời gian nhắm mắt để tạm dừng</div>
+              <div class="slider-sub">Nhắm cả 2 mắt liên tục bao lâu thì kích hoạt (bật ở tab Điều khiển)</div>
+            </div>
+            <span class="slider-val-badge" id="val-eye-close-pause">2s</span>
+          </div>
+          <input type="range" id="rng-eye-close-pause" min="1" max="5" step="1" value="2"
+            aria-label="Thời gian nhắm mắt để tạm dừng" />
+        </div>
+
+        <!-- Khoảng cách giữa các lần nhắc nghỉ mắt -->
+        <div class="slider-item">
+          <div class="slider-row">
+            <div>
+              <div class="slider-label">Chu kỳ nhắc nghỉ mắt</div>
+              <div class="slider-sub">Tracking bao nhiêu phút liên tục thì nhắc nghỉ (bật ở tab Điều khiển)</div>
+            </div>
+            <span class="slider-val-badge" id="val-eye-rest-interval">20 phút</span>
+          </div>
+          <input type="range" id="rng-eye-rest-interval" min="5" max="60" step="5" value="20"
+            aria-label="Chu kỳ nhắc nghỉ mắt" />
+        </div>
+
+        <!-- Thời gian nghỉ mỗi lần -->
+        <div class="slider-item">
+          <div class="slider-row">
+            <div>
+              <div class="slider-label">Thời gian nghỉ mắt</div>
+              <div class="slider-sub">Số giây cần nghỉ mỗi lần nhắc (chuẩn 20-20-20 là 20 giây)</div>
+            </div>
+            <span class="slider-val-badge" id="val-eye-rest-duration">20s</span>
+          </div>
+          <input type="range" id="rng-eye-rest-duration" min="10" max="60" step="5" value="20"
+            aria-label="Thời gian nghỉ mắt mỗi lần" />
+        </div>
+
+      </div>
+
+      <!-- Reset button -->
+      <button id="btn-reset-settings" class="btn-reset" aria-label="Khôi phục tất cả cài đặt về mặc định">
+        ↺ Khôi phục cài đặt mặc định
+      </button>
+    </div>
+
+    <!-- Debug accordion -->
+    <div class="set-sec">
+      <div class="dbg-accordion">
+        <button class="dbg-acc-btn" id="btn-dbg-accordion" aria-expanded="false" aria-controls="dbg-body">
+          <span class="dbg-acc-left">Chế độ Debug</span>
+          <span class="dbg-chevron" id="dbg-chevron">▼</span>
+        </button>
+        <div class="dbg-body hidden" id="dbg-body">
+          <!-- Toggle debug mode -->
+          <div class="dbg-toggle-row">
+            <div class="dbg-toggle-label">
+              <div class="dbg-toggle-name">Bật debug mode</div>
+              <div class="dbg-toggle-sub">Hiện log kỹ thuật trong console</div>
+            </div>
+            <label class="tsw" aria-label="Bật/tắt debug mode">
+              <input type="checkbox" id="chk-debug" />
+              <span class="ttrack"></span>
+            </label>
+          </div>
+          <!-- Debug key-value grid -->
+          <div class="debug-grid" id="debug-content">
+            <span class="dg-key">Đang tải…</span><span class="dg-val dim">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-gap"></div>
+  </div>
+
+  <!-- ============================================================
+       TAB NAVIGATION
+  ============================================================ -->
+  <nav class="tab-nav" role="tablist" aria-label="Điều hướng chính">
+    <button class="tab-btn active" id="tab-control" role="tab" aria-selected="true" aria-controls="pane-control">
+      Điều khiển
+    </button>
+    <button class="tab-btn" id="tab-calibration" role="tab" aria-selected="false" aria-controls="pane-calibration">
+      Hiệu chuẩn
+    </button>
+    <button class="tab-btn" id="tab-settings" role="tab" aria-selected="false" aria-controls="pane-settings">
+      Cài đặt
+    </button>
+  </nav>
+
+  <!-- ============================================================
+       ONBOARDING OVERLAY
+  ============================================================ -->
+  <div id="ob-overlay" class="ob-overlay hidden" role="dialog" aria-modal="true"
+    aria-label="Hướng dẫn thiết lập EyeTrax">
+
+    <div class="ob-header">
+      <span class="ob-title">Thiết lập EyeTrax</span>
+      <button class="ob-close" id="btn-ob-close" aria-label="Đóng hướng dẫn thiết lập">
+        ✕
+      </button>
+    </div>
+
+    <!-- Step progress -->
+    <div class="prog-row" id="prog-row" aria-label="Tiến trình thiết lập">
+      <!-- rendered by JS -->
+    </div>
+
+    <!-- Step content -->
+    <div class="ob-body">
+      <div class="ob-icon-wrap" id="ob-icon"></div>
+      <div class="ob-step-num" id="ob-step-num"></div>
+      <div class="ob-step-title" id="ob-step-title"></div>
+      <div class="ob-step-desc" id="ob-step-desc"></div>
+    </div>
+
+    <div class="ob-footer">
+      <div id="ob-status" class="sstatus" aria-live="polite"></div>
+      <!-- MAE result card — chỉ hiện khi accuracy fail -->
+      <div id="ob-mae-card" class="mae-card hidden" aria-live="polite"></div>
+      <button id="btn-ob-action" class="btn btn-primary btn-w" aria-label="Thực hiện bước thiết lập hiện tại">
+        Tiếp tục
+      </button>
+      <button id="btn-ob-skip-accuracy" class="btn btn-ghost btn-w hidden"
+        aria-label="Bỏ qua kiểm tra độ chính xác và tiếp tục">
+        Bỏ qua, tiếp tục dùng thử →
+      </button>
+      <button id="btn-ob-back" class="btn btn-muted btn-w hidden" aria-label="Quay lại bước trước">
+        ← Quay lại bước trước
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="popup.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,414 @@
+/* EyeTrax — Gaze dot + highlight + scroll zones */
+
+#eyetrax-gaze-dot {
+  position: fixed;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.75);
+  border: 2.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.55);
+  pointer-events: none;
+  z-index: 2147483647;
+  transform: translate(-50%, -50%);
+  transition: left 55ms linear, top 55ms linear, opacity 120ms ease;
+  opacity: 1;
+  will-change: left, top;
+}
+
+#eyetrax-gaze-dot.eyetrax-hidden { opacity: 0; }
+
+#eyetrax-gaze-dot.eyetrax-blink {
+  background: rgba(148, 163, 184, 0.4);
+  box-shadow: none;
+}
+
+#eyetrax-gaze-fps {
+  position: fixed;
+  font-size: 10px;
+  font-family: monospace;
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(0, 0, 0, 0.45);
+  padding: 1px 4px;
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 2147483647;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* Scroll edge zones */
+.eyetrax-scroll-zone {
+  position: fixed;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  z-index: 2147483645;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: system-ui, sans-serif;
+  color: rgba(255, 255, 255, 0.45);
+  background: rgba(59, 130, 246, 0.08);
+  border: 2px dashed rgba(59, 130, 246, 0.25);
+  box-sizing: border-box;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.eyetrax-scroll-zone-top {
+  top: 0;
+  height: 10vh;
+  border-bottom-style: solid;
+}
+
+.eyetrax-scroll-zone-bottom {
+  bottom: 0;
+  height: 10vh;
+  border-top-style: solid;
+}
+
+.eyetrax-scroll-zone.eyetrax-zone-hidden {
+  display: none !important;
+}
+
+.eyetrax-scroll-zone.eyetrax-zone-active {
+  color: rgba(255, 255, 255, 0.95);
+  background: rgba(59, 130, 246, 0.28);
+  border-color: rgba(96, 165, 250, 0.85);
+}
+
+/* Nav edge zones (PRO) */
+.eyetrax-nav-zone {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 2147483644;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: system-ui, sans-serif;
+  color: rgba(255, 255, 255, 0.45);
+  background: rgba(245, 158, 11, 0.07);
+  border: 2px dashed rgba(245, 158, 11, 0.28);
+  box-sizing: border-box;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  letter-spacing: .04em;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.eyetrax-nav-zone-left {
+  left: 0;
+  width: 8vw;
+  border-right-style: solid;
+}
+
+.eyetrax-nav-zone-right {
+  right: 0;
+  width: 8vw;
+  border-left-style: solid;
+}
+
+.eyetrax-nav-zone.eyetrax-zone-hidden {
+  display: none !important;
+}
+
+.eyetrax-nav-zone.eyetrax-zone-active {
+  color: rgba(255, 255, 255, 0.95);
+  background: rgba(245, 158, 11, 0.28);
+  border-color: rgba(251, 191, 36, 0.85);
+}
+
+/* Scroll toast */
+#eyetrax-scroll-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 14%;
+  transform: translateX(-50%) translateY(8px);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: system-ui, sans-serif;
+  color: #f0fdf4;
+  background: rgba(22, 101, 52, 0.92);
+  pointer-events: none;
+  z-index: 2147483647;
+  opacity: 0;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+#eyetrax-scroll-toast.eyetrax-toast-show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.eyetrax-focus {
+  outline: 2.5px solid rgba(239, 68, 68, 0.85) !important;
+  outline-offset: 3px !important;
+  transition: outline 0.1s ease !important;
+}
+
+/* Confirm-click: trạng thái chờ xác nhận lần 2 (màu cam) */
+.eyetrax-confirm-pending {
+  outline: 3px solid rgba(245, 158, 11, 0.95) !important;
+  outline-offset: 4px !important;
+  animation: eyetrax-confirm-countdown var(--eyetrax-confirm-ms, 1500ms) linear forwards !important;
+}
+
+@keyframes eyetrax-confirm-countdown {
+  0%   {
+    outline-color: rgba(245, 158, 11, 1);
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55);
+  }
+  30% {
+    box-shadow: 0 0 0 7px rgba(245, 158, 11, 0);
+  }
+  70%  { outline-color: rgba(245, 158, 11, 0.65); }
+  100% {
+    outline-color: rgba(245, 158, 11, 0.15);
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+  }
+}
+
+/* Toast xác nhận click — màu cam */
+#eyetrax-scroll-toast.eyetrax-toast-confirm {
+  background: rgba(120, 53, 15, 0.92);
+  color: #fef3c7;
+}
+
+/* Toast eye-close pause — màu tím đậm */
+#eyetrax-scroll-toast.eyetrax-toast-eye-close {
+  background: rgba(49, 24, 91, 0.93);
+  color: #ede9fe;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+}
+
+/* ================================================================
+   Eye Rest Overlay — nhắc nghỉ mắt 20-20-20
+   ================================================================ */
+#eyetrax-rest-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+#eyetrax-rest-overlay.eyetrax-rest-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.eyetrax-rest-card {
+  background: rgba(15, 23, 42, 0.96);
+  border: 1.5px solid rgba(99, 179, 237, 0.25);
+  border-radius: 22px;
+  padding: 36px 44px 28px;
+  text-align: center;
+  max-width: 340px;
+  width: 90vw;
+  font-family: system-ui, -apple-system, sans-serif;
+  color: #f0f9ff;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.eyetrax-rest-icon {
+  font-size: 44px;
+  margin-bottom: 10px;
+  display: block;
+  animation: eyetrax-rest-blink-icon 2s ease-in-out infinite;
+}
+
+@keyframes eyetrax-rest-blink-icon {
+  0%, 90%, 100% { opacity: 1; }
+  95%           { opacity: 0.2; }
+}
+
+.eyetrax-rest-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: #bae6fd;
+}
+
+.eyetrax-rest-tip {
+  font-size: 13px;
+  color: rgba(186, 230, 253, 0.65);
+  margin-bottom: 24px;
+  line-height: 1.55;
+}
+
+.eyetrax-rest-countdown {
+  font-size: 64px;
+  font-weight: 800;
+  color: #60a5fa;
+  line-height: 1;
+  margin-bottom: 18px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -2px;
+}
+
+.eyetrax-rest-progress {
+  width: 100%;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+.eyetrax-rest-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #3b82f6, #60a5fa);
+  border-radius: 3px;
+  transition: width 1s linear;
+  width: 100%;
+}
+
+.eyetrax-rest-skip {
+  display: inline-block;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+  user-select: none;
+  padding: 5px 10px;
+  border-radius: 6px;
+  transition: color 0.15s, background 0.15s;
+}
+
+.eyetrax-rest-skip:hover {
+  color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* ================================================================
+   Media Control Bar (PRO) — thanh điều khiển media nổi
+   ================================================================ */
+#eyetrax-media-bar {
+  position: fixed;
+  bottom: 13vh;        /* nằm trên scroll-zone mặc định (10vh) */
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 7px 12px;
+  background: rgba(10, 10, 20, 0.72);
+  border: 1.5px solid rgba(255, 255, 255, 0.13);
+  border-radius: 16px;
+  pointer-events: none;
+  z-index: 2147483646;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+#eyetrax-media-bar.eyetrax-media-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.eyetrax-media-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1.5px solid rgba(255, 255, 255, 0.13);
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.92);
+  cursor: default;
+  font-family: system-ui, sans-serif;
+  padding: 8px 13px;
+  min-width: 50px;
+  user-select: none;
+  pointer-events: auto;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.eyetrax-media-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* override .eyetrax-focus để nút media có màu riêng */
+.eyetrax-media-btn.eyetrax-focus {
+  outline: 2.5px solid rgba(99, 179, 237, 0.9) !important;
+  outline-offset: 2px !important;
+  background: rgba(59, 130, 246, 0.22) !important;
+  border-color: rgba(99, 179, 237, 0.5) !important;
+}
+
+/* animation xác nhận khi click nút media */
+.eyetrax-media-btn.eyetrax-dwell-active {
+  animation: eyetrax-media-flash 0.35s ease forwards !important;
+}
+
+@keyframes eyetrax-media-flash {
+  0%   { background: rgba(59, 130, 246, 0.55); }
+  60%  { background: rgba(59, 130, 246, 0.15); transform: scale(1.06); }
+  100% { background: rgba(255, 255, 255, 0.07); transform: scale(1); }
+}
+
+.eyetrax-media-emoji {
+  font-size: 18px;
+  line-height: 1;
+  display: block;
+}
+
+.eyetrax-media-lbl {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.55);
+  display: block;
+  text-transform: uppercase;
+}
+
+.eyetrax-dwell-active {
+  animation: eyetrax-dwell-pulse 0.4s ease forwards !important;
+}
+
+@keyframes eyetrax-dwell-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+  50%  { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); transform: scale(1.04); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); transform: scale(1); }
+}
+
+/* Dwell-click progress — hiển thị trong lúc đang đếm ngược */
+.eyetrax-dwelling {
+  outline: 2.5px solid rgba(59, 130, 246, 0.5) !important;
+  outline-offset: 3px !important;
+  animation: eyetrax-dwell-progress var(--eyetrax-dwell-ms, 800ms) linear forwards !important;
+}
+
+@keyframes eyetrax-dwell-progress {
+  0%   {
+    outline-color: rgba(59, 130, 246, 0.25);
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.15);
+  }
+  60%  {
+    outline-color: rgba(59, 130, 246, 0.75);
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.08);
+  }
+  100% {
+    outline-color: rgba(59, 130, 246, 1);
+    outline-width: 3px;
+    box-shadow: 0 0 0 6px rgba(59, 130, 246, 0);
+  }
+}
